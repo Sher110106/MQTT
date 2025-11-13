@@ -25,15 +25,15 @@
  // CONFIGURATION
  // ============================================
  
- const char* ssid = "ultra";
- const char* password = "warehouse";
+ const char* ssid = "Guest";
+ const char* password = "Holiday#2023@";
  const char* mqtt_server = "10.1.57.134";
  const int mqtt_port = 1883;
  
  const std::string address1 = "e2:15:00:01:b8:6f";
  const std::string address2 = "e2:15:00:01:b8:71";
  
- const char* device_id = "esp2";  // Change per device
+ const char* device_id = "esp1";  // Change per device
  
  #define LED_PIN 4
  
@@ -126,8 +126,8 @@
      pBLEScan->setWindow(scanWindow);
      pBLEScan->setActiveScan(true);
      
-    BLEScanResults* foundDevices = pBLEScan->start(scanDuration, false);
-    
+     BLEScanResults* foundDevices = pBLEScan->start(scanDuration, false);
+     
     Serial.print("📊 Scan complete. Found ");
     Serial.print(foundDevices->getCount());
     Serial.println(" devices total");
@@ -142,25 +142,6 @@
     } else {
         Serial.println("⚠️  Target devices not found in this scan");
         Serial.println("   Looking for: e2:15:00:01:b8:6f or e2:15:00:01:b8:71");
-        Serial.println("\n📋 Detected BLE devices (first 10):");
-        int count = foundDevices->getCount();
-        int showCount = (count > 10) ? 10 : count;
-        for (int i = 0; i < showCount; i++) {
-            BLEAdvertisedDevice device = foundDevices->getDevice(i);
-            Serial.print("   ");
-            Serial.print(i + 1);
-            Serial.print(". MAC: ");
-            Serial.print(device.getAddress().toString().c_str());
-            Serial.print(", RSSI: ");
-            Serial.print(device.getRSSI());
-            Serial.println(" dBm");
-        }
-        if (count > 10) {
-            Serial.print("   ... and ");
-            Serial.print(count - 10);
-            Serial.println(" more devices");
-        }
-        Serial.println();
     }
     
     // NEW: Report if device disappeared
