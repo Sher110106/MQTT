@@ -7,7 +7,6 @@ const client = mqtt.connect(config.MQTT_BROKER, config.MQTT_OPTIONS);
 // Store RSSI data from all ESP32s
 let rssiBuffer = {};
 let comparisonTimer = null;
-let lastBestDevice = null;  // Track previous winner to only toggle on change
 
 // Connection handler
 client.on('connect', () => {
@@ -85,40 +84,35 @@ function compareAndDecide() {
     if (bestDevice) {
         console.log(`🏆 Best RSSI: ${bestDevice} with ${bestRSSI} dBm`);
         
-        // Only toggle if the winner changed (not every cycle)
-        if (bestDevice !== lastBestDevice) {
-            // Send toggle command only to the best device
-            const toggleMessage = JSON.stringify({
-                command: 'TOGGLE',
-                timestamp: Date.now()
-            });
-            
-            const toggleTopic = `${config.TOPICS.TOGGLE}/${bestDevice}`;
-            client.publish(toggleTopic, toggleMessage, { qos: 1 }, (err) => {
-                if (err) {
-                    console.error(`❌ Failed to send toggle to ${bestDevice}:`, err);
-                } else {
-                    console.log(`✅ Toggle command sent to ${bestDevice}`);
+        // Get list of all devices for logging
+        const allDevices = Object.keys(rssiBuffer);
+        const otherDevices = allDevices.filter(id => id !== bestDevice);
+        
+        // Send toggle command ONLY to the best device
+        const toggleMessage = JSON.stringify({
+            command: 'TOGGLE',
+            timestamp: Date.now()
+        });
+        
+        const toggleTopic = `${config.TOPICS.TOGGLE}/${bestDevice}`;
+        client.publish(toggleTopic, toggleMessage, { qos: 1 }, (err) => {
+            if (err) {
+                console.error(`❌ Failed to send toggle to ${bestDevice}:`, err);
+            } else {
+                console.log(`✅ Toggle command sent to ${bestDevice}`);
+            }
+        });
+        
+        // Explicitly log that other devices do NOT receive toggle (remain unchanged)
+        if (otherDevices.length > 0) {
+            console.log(`ℹ️  Other devices (${otherDevices.join(', ')}) remain unchanged - NO toggle sent`);
+            // Explicitly do NOT send toggle to other devices
+            otherDevices.forEach(deviceId => {
+                // No toggle sent - device remains in current state
+                if (config.DEBUG) {
+                    console.log(`   → ${deviceId}: No toggle (not best RSSI)`);
                 }
             });
-            
-            // Log which devices did NOT receive toggle (remain unchanged)
-            const allDevices = Object.keys(rssiBuffer);
-            const otherDevices = allDevices.filter(id => id !== bestDevice);
-            if (otherDevices.length > 0) {
-                console.log(`ℹ️  Other devices (${otherDevices.join(', ')}) remain unchanged - no toggle sent`);
-            }
-            
-            // Update last winner
-            lastBestDevice = bestDevice;
-        } else {
-            console.log(`ℹ️  Same winner (${bestDevice}) - no toggle sent (device remains in current state)`);
-            // Log other devices remain unchanged
-            const allDevices = Object.keys(rssiBuffer);
-            const otherDevices = allDevices.filter(id => id !== bestDevice);
-            if (otherDevices.length > 0) {
-                console.log(`ℹ️  Other devices (${otherDevices.join(', ')}) remain unchanged`);
-            }
         }
     }
     
