@@ -1,0 +1,16 @@
+{
+  "name": "esp32-rssi-backend",
+  "version": "1.0.0",
+  "description": "RSSI comparison and toggle system for ESP32 devices",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": ["mqtt", "esp32", "rssi", "iot"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "mqtt": "^5.3.0"
+  }
+}
